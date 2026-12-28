@@ -427,7 +427,38 @@ footer{padding-top:26px;padding-bottom:44px;font-size:14px;color:var(--sub)}foot
 }
 @media screen and (max-height:540px){#add-home:not([hidden]){min-height:32px;font-size:13px;padding:5px 8px}}
 @media print{#add-home,#install-help{display:none!important}}
-</style></head><body>
+</style><style>html[data-ended] body>:not(#ces-ended){display:none!important}</style><script>(function(){
+ const deadline=Date.parse('2027-01-17T09:00:00+09:00');
+ const root=document.documentElement;
+ let timer;
+ function check(){
+  clearTimeout(timer);
+  const left=deadline-Date.now();
+  if(left>0){
+   timer=setTimeout(check,Math.min(left,3600000));
+   return;
+  }
+  root.dataset.ended='true';
+  if(document.readyState==='loading')return;
+  if(document.getElementById('ces-ended'))return;
+  const dialog=document.querySelector('dialog[open]');
+  if(dialog && dialog.close)dialog.close();
+  const notice=document.getElementById('closed-template').content.cloneNode(true);
+  document.body.replaceChildren(notice);
+  document.title='CES 2027 참관 안내 종료';
+ }
+ document.addEventListener('DOMContentLoaded',check);
+ document.addEventListener('visibilitychange',check);
+ window.addEventListener('pageshow',check);
+ window.addEventListener('focus',check);
+ check();
+})();
+</script></head><body><template id="closed-template">
+<main id="ces-ended" style="box-sizing:border-box;position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#071f33;color:white;padding:24px;overflow:auto;font:16px/1.6 'Chiron GoRound TC','Noto Sans KR',MaruBuri,sans-serif;word-break:keep-all">
+<strong style="color:#8fd3ff;font-size:20px">CES 2027</strong>
+<h1 style="margin:12px 0;font-size:clamp(22px,5vw,32px);line-height:1.4;letter-spacing:-.04em">참관 안내가 종료되었습니다.</h1>
+<p style="margin:0;color:#dcecf8">이용해 주셔서 감사합니다.</p>
+</main></template>
 <header class="top"><div class="in"><a class="logo" href="#preview">CES 2027</a><nav aria-label="주 메뉴"><a href="#preview" aria-label="프리뷰"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M3 4h14v14a2 2 0 0 0 4 0V8h-4M3 4v14a2 2 0 0 0 2 2h14M7 8h6M7 12h6M7 16h4"/></svg>프리뷰</a><a href="#group" aria-label="기술분야별 추천"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM17.5 13.5v8m-4-4h8"/></svg><span class="long-name">기술분야별 추천</span><span class="short-name">분야별 추천</span></a><a href="#visit" aria-label="참관 지도"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0ZM14.6 10a2.6 2.6 0 1 1-5.2 0 2.6 2.6 0 0 1 5.2 0Z"/></svg>참관 지도</a><a href="#schedule" aria-label="일정"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM8 3v4m8-4v4M3 10h18M8 15h2m4 0h2"/></svg>일정</a><a href="#tips" aria-label="참관 팁"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M4 4.5Q8 3 12 6q4-3 8-1.5V20q-4-1.5-8 1-4-2.5-8-1ZM12 6v15"/></svg>참관 팁</a></nav><p class="clk" id="clk" hidden></p>
 <button type="button" id="add-home" hidden>
 <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 10H16 M10 4V16"/></svg>홈 화면에 추가</button></div></header>
@@ -518,7 +549,7 @@ footer{padding-top:26px;padding-bottom:44px;font-size:14px;color:var(--sub)}foot
 <div class="page-tab" data-page="tips"><section class="tips" id="tips"><div class="in"><h2>참관 팁</h2><div class="tg"><h3>출발 전 준비</h3><dl><div><dt>등록</dt><dd>등록 심사에 최대 5영업일이 걸립니다. 아직 등록하지 않았다면 <a class="x" href="https://www.ces.tech/attendee-guides/registration-information/" target="_blank" rel="noopener">공식 사이트</a>에서 신청하세요. 기본 패스는 350달러입니다.</dd></div><div><dt>유료 세션</dt><dd>1월 8일 노스홀 N257에서 소개하는 제조 세션 4건과 7일 10:00 N261 에너지 세션은 해당 트랙 또는 프리미엄 패스(1,750달러)가 필요합니다.</dd></div><div><dt>ESTA</dt><dd><a class="x" href="https://esta.cbp.dhs.gov/" target="_blank" rel="noopener">미국 정부 공식 사이트</a>에서 신청하세요. 수수료는 40.62달러입니다.</dd></div><div><dt>보조배터리</dt><dd><a class="x" href="https://www.koreanair.com/contents/footer/customer-support/notice/2026/2612-powerbanks-guide" target="_blank" rel="noopener">대한항공 기준</a>으로 1월 1일부터 100Wh 이하 보조배터리는 1인당 최대 2개까지 기내에 가져갈 수 있습니다. 위탁수하물에는 넣을 수 없습니다. 다른 항공편은 실제 운항 항공사 규정을 확인하세요.</dd></div><div><dt>예약</dt><dd>분수 전망 식당과 공연은 출발 전에 예약하세요. 식당에는 분수 전망 좌석을 지정할 수 있는지 확인하세요.</dd></div><div><dt>앱</dt><dd>CES 2027 앱에 관심 부스와 세션을 저장해 두세요. 앱에서 전시장 길찾기와 셔틀 대기 시간도 확인할 수 있습니다.</dd></div></dl></div><div class="tg"><h3>입장</h3><dl><div><dt>배지</dt><dd>본인이 여권과 등록 QR 코드를 제시하고 배지를 수령하세요. <a class="x" href="https://www.ces.tech/attendee-guides/badge-pickup/" target="_blank" rel="noopener">공항 수하물 수취 구역 배지 데스크</a>는 1월 3일 12:00~자정, 4~6일 07:00~자정, 7일 07:00~19:00에 운영합니다.</dd></div><div><dt>가방</dt><dd>일반 참관객은 <a class="x" href="https://www.ces.tech/attendee-guides/safety-security/" target="_blank" rel="noopener">CES 규정</a>에 따라 각각 12 × 17 × 6인치(약 30.5 × 43.2 × 15.2cm)보다 작은 가방을 2개까지 반입할 수 있습니다. 바퀴 달린 가방은 노트북용이라도 반입할 수 없습니다.</dd></div><div><dt>세션</dt><dd>세션 좌석은 선착순입니다. 온라인 시청 가능 여부는 <a class="x" href="https://live.ces.tech/" target="_blank" rel="noopener">생중계 편성표</a>에서 확인하세요.</dd></div></dl></div><div class="tg"><h3>현장에서</h3><dl><div><dt>하루 부스 방문 계획</dt><dd>하루에 우선 방문할 부스를 5~8곳 정하세요. 혼잡한 부스는 전시장 개장 직후 방문하는 편이 좋습니다.</dd></div><div><dt>미팅 사이 이동 시간</dt><dd>미팅 사이에 30분, 다른 건물로 이동할 때는 60분 정도 여유를 두세요.</dd></div><div><dt>점심</dt><dd>혼잡을 피하려면 11시 전이나 14시 이후에 식사하세요.</dd></div><div><dt>폐장 직후</dt><dd>폐장 직후에는 차량 호출 대기가 길어질 수 있습니다. 근처에서 저녁을 먹고 출발하면 혼잡을 피하는 데 도움이 됩니다.</dd></div><div><dt>통신</dt><dd>LVCC와 베네시안 전시장 안에서 무료 와이파이를 이용할 수 있습니다. 혼잡할 때를 대비해 지도, 등록 QR 코드, 미팅 장소를 화면 캡처로 저장해 두세요.</dd></div><div><dt>복장과 건조한 날씨</dt><dd>걷는 시간이 길고 공기가 건조하므로 익숙한 신발과 립밤, 마스크를 준비하세요. 평년 기온은 낮 14°C, 밤 4°C입니다.</dd></div></dl></div><div class="tg"><h3>현지 유의사항</h3><dl><div><dt>대마</dt><dd>네바다에서는 대마 성분이 들어간 젤리·초콜릿·음료도 판매합니다. 한국 국민은 해외에서 대마를 사용해도 국내법으로 처벌받을 수 있습니다. 제품에 THC 또는 cannabis가 표시되어 있으면 구매하거나 섭취하지 마세요.</dd></div><div><dt>호객</dt><dd>캐릭터 복장을 한 사람과 사진을 찍거나, 길에서 팔찌나 무료 입장권을 받으면 비용을 요구받을 수 있습니다. 원치 않는 제안은 거절하세요.</dd></div><div><dt>소지품</dt><dd>분수 주변이나 육교처럼 붐비는 곳에서는 가방을 몸 앞으로 메고, 차량 안에 짐을 두고 내리지 마세요.</dd></div><div><dt>계산서</dt><dd>호텔은 별도의 리조트 요금이 있는지, 식당은 계산서에 팁이나 서비스 요금이 포함됐는지 확인하세요.</dd></div><div><dt>1월 10일 귀국</dt><dd>일요일 아침에는 마라톤으로 스트립 일대 교통이 통제될 수 있습니다. 공항 이동 시간을 넉넉히 잡으세요.</dd></div></dl></div><div class="tg"><h3>연락처</h3><dl><div><dt>긴급</dt><dd>911</dd></div><div><dt>현지 공관</dt><dd>주로스앤젤레스 대한민국 총영사관 (라스베이거스 관할) <span class="nw">+1-213-385-9300</span>, 긴급 사건 및 사고 (24시간) <span class="nw">+1-213-700-1147</span></dd></div><div><dt>외교부 영사안전콜센터</dt><dd><span class="nw">+82-2-3210-0404</span>, 24시간</dd></div></dl></div><div class="tg" id="references"><h3>참고 자료</h3><dl><div class="reports"><dt>CES 2027 프리뷰 보고서</dt><dd><a class="report" href="https://www.deloitte.com/content/dam/assets-zone1/kr/ko/docs/industries/technology-media-telecommunications/2026/ces-2027-preview.pdf" target="_blank" rel="noopener noreferrer"><b>한국 딜로이트 그룹</b><span>CES 2027 Preview</span><small>54쪽, 16.8 MB<strong>PDF 열기</strong></small></a><a class="report" href="https://www.ey.com/content/dam/ey-unified-site/ey-com/ko-kr/publication/2026/kr-ey-insight-report-ey-ces-2027-preview-full-report.pdf" target="_blank" rel="noopener noreferrer"><b>EY한영</b><span>CES 2027 Preview Insight Report</span><small>74쪽, 15.4 MB<strong>PDF 열기</strong></small></a><a class="report" href="https://kpmg.com/content/dam/kpmgsites/kr/pdf/2026/eri/business-focus/%EC%82%BC%EC%A0%95KPMG-CES%ED%94%84%EB%A6%AC%EB%B7%B02027-20271207.pdf.coredownload.inline.pdf" target="_blank" rel="noopener noreferrer"><b>삼정KPMG</b><span>CES 2027 프리뷰: 미리 보는 CES 트렌드</span><small>71쪽, 33.5 MB<strong>PDF 열기</strong></small></a></dd></div><div><dt>CES 공식</dt><dd><a class="x" href="https://www.ces.tech/plan-your-visit/dates-and-hours/" target="_blank" rel="noopener">전시 시간</a>, <a class="x" href="https://www.ces.tech/schedule/" target="_blank" rel="noopener">일정</a>, <a class="x" href="https://exhibitors.ces.tech/8_0/" target="_blank" rel="noopener">전시사와 부스 찾기</a>, <a class="x" href="https://www.ces.tech/explore-ces/maps-and-locations/" target="_blank" rel="noopener">행사장 지도</a>, <a class="x" href="https://www.ces.tech/attendee-guides/transportation/" target="_blank" rel="noopener">교통</a>, <a class="x" href="https://www.ces.tech/attendee-guides/badge-pickup/" target="_blank" rel="noopener">배지</a></dd></div><div><dt>CTA 추천 동선</dt><dd><a class="x" href="https://www.ces.tech/articles/a-sourcing-manufacturing-sample-itinerary-for-ces-2027/" target="_blank" rel="noopener">제조와 조달</a>, <a class="x" href="https://www.ces.tech/articles/energy-at-ces-2027-a-sample-itinerary/" target="_blank" rel="noopener">에너지</a>, <a class="x" href="https://www.ces.tech/articles/meet-the-robots-a-robotics-sample-itinerary-for-ces-2027/" target="_blank" rel="noopener">로봇</a></dd></div><div style="grid-column:1/-1"><dt>발행사 소개 페이지</dt><dd><a class="x" href="https://www.pwc.com/kr/ko/insights/samil-insight/ces2027-preview.html" target="_blank" rel="noopener">삼일PwC</a>, <a class="x" href="https://www.ey.com/ko_kr/market-insights/ey-ces-2027-preview" target="_blank" rel="noopener">EY한영</a>, <a class="x" href="https://kpmg.com/kr/ko/insights/eri/2026/businessfocus-1207.html" target="_blank" rel="noopener">삼정KPMG</a></dd></div></dl></div></div></section></div>
 </main>
 <footer class="in">2026년 12월 28일 기준. 방문 전 CES 공식 일정과 각 운영사 안내에서 부스 위치, 행사 일정, 식당 가격을 다시 확인하세요. 지도 자료 © <a class="x" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></footer>
-<script>(function(){
+<script>if(!document.documentElement.dataset.ended){(function(){
 'use strict';
 var D=document,$=function(s,r){return (r||D).querySelector(s)},$$=function(s,r){return [].slice.call((r||D).querySelectorAll(s))};
 var ex=$('#ex'),panel=$('#panel'),svg=$('#mp'),cam=$('#cam'),stage=$('.stage');
@@ -743,11 +774,13 @@ addEventListener('popstate',restore);
 addEventListener('resize',size);
 restore();
 })();
-</script><script>
+
+}</script><script>if(!document.documentElement.dataset.ended){
 if('serviceWorker' in navigator && location.protocol==='https:'){
  window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').catch(function(){})});
 }
-</script>
+
+}</script>
 <dialog id="install-help" aria-labelledby="install-title">
 <div class="install-top"><span aria-hidden="true"></span><button type="button" id="install-close" aria-label="닫기">닫기</button></div>
 <h2 id="install-title">홈 화면에 추가</h2>
@@ -764,7 +797,7 @@ if('serviceWorker' in navigator && location.protocol==='https:'){
 <input id="guide-url" hidden readonly aria-label="공유 링크">
 <p role="status" aria-live="polite" id="copy-status"></p>
 </dialog>
-<script>
+<script>if(!document.documentElement.dataset.ended){
 (function(){
  var add=document.getElementById('add-home'),box=document.getElementById('install-help');
  var ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1);
@@ -805,4 +838,5 @@ if('serviceWorker' in navigator && location.protocol==='https:'){
   catch(e){openGuide()}
  });
 })();
-</script></body></html>
+
+}</script></body></html>
