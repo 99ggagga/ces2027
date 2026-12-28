@@ -1,5 +1,19 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>CES 2027 프리뷰와 참관 안내</title>
+<script>
+const cesInstall = {cue:null, installed:false, update:function(){}};
+window.addEventListener('beforeinstallprompt',function(e){
+ if(document.documentElement.dataset.ended)return;
+ e.preventDefault();
+ cesInstall.cue=e;
+ cesInstall.update();
+});
+window.addEventListener('appinstalled',function(){
+ cesInstall.cue=null;
+ cesInstall.installed=true;
+ cesInstall.update();
+});
+</script>
 <meta name="description" content="CES 2027 혁신상 수상작과 기술분야별 추천 부스, 라스베이거스 행사장 지도와 일정을 확인하세요.">
 <style>/* Chiron GoRound TC, Copyright 2025 The Chiron GoRound TC Project Authors, SIL Open Font License 1.1 (https://openfontlicense.org) */
 @font-face{font-family:'Chiron GoRound TC';src:url('assets/chiron.woff2') format('woff2');font-weight:400;font-display:swap}
@@ -416,7 +430,8 @@ footer{padding-top:26px;padding-bottom:44px;font-size:14px;color:var(--sub)}foot
 #install-help li{margin:6px 0;padding-left:3px}
 #install-help li::marker{color:#05507d;font-weight:700}
 #install-help #install-hint{margin:16px 0 10px;font-size:14px;color:#465f72}
-#install-help #share-guide{width:100%;padding:11px 15px;font-size:16px}
+#install-help #install-now{margin-top:12px}
+#install-help #install-now,#install-help #share-guide{width:100%;padding:11px 15px;font-size:16px}
 #install-help input{width:100%;padding:7px;font-size:15px;margin:8px 0}
 #copy-status:not(:empty){text-align:center;margin-top:8px;font-size:14px}
 @media screen and (min-width:1081px) and (max-width:1250px){.top .in{gap:16px}.top nav{gap:15px}}
@@ -466,7 +481,7 @@ footer{padding-top:26px;padding-bottom:44px;font-size:14px;color:var(--sub)}foot
 </main></template>
 <header class="top"><div class="in"><a class="logo" href="#preview">CES 2027</a><nav aria-label="주 메뉴"><a href="#preview" aria-label="프리뷰"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M3 4h14v14a2 2 0 0 0 4 0V8h-4M3 4v14a2 2 0 0 0 2 2h14M7 8h6M7 12h6M7 16h4"/></svg>프리뷰</a><a href="#group" aria-label="기술분야별 추천"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM17.5 13.5v8m-4-4h8"/></svg><span class="long-name">기술분야별 추천</span><span class="short-name">분야별 추천</span></a><a href="#visit" aria-label="참관 지도"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0ZM14.6 10a2.6 2.6 0 1 1-5.2 0 2.6 2.6 0 0 1 5.2 0Z"/></svg>참관 지도</a><a href="#schedule" aria-label="일정"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM8 3v4m8-4v4M3 10h18M8 15h2m4 0h2"/></svg>일정</a><a href="#tips" aria-label="참관 팁"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7"><path d="M4 4.5Q8 3 12 6q4-3 8-1.5V20q-4-1.5-8 1-4-2.5-8-1ZM12 6v15"/></svg>참관 팁</a></nav><p class="clk" id="clk" hidden></p>
 <button type="button" id="add-home" hidden>
-<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 10H16 M10 4V16"/></svg>홈 화면에 추가</button></div></header>
+<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 10H16 M10 4V16"/></svg><span>홈 화면에 추가</span></button></div></header>
 <main>
 <div class="page-tab" data-page="preview"><section id="preview" style="background:#05080b;color:white;container-type:inline-size;">
 <div style="max-width:1360px;margin:0 auto;padding:clamp(16px,2.2cqw,32px) clamp(16px,3.3cqw,48px) clamp(26px,3.5cqw,54px)">
@@ -788,7 +803,7 @@ restore();
  const label=document.getElementById('saved-state');
  const retry=document.getElementById('save-again');
  const sw=navigator.serviceWorker;
- panel.dataset.version='ces2027-visit-efe36d068b3106';
+ panel.dataset.version='ces2027-visit-1e1ce151728da4';
  panel.hidden=false;
  if(!sw||!window.isSecureContext){
   label.textContent='Safari 또는 Chrome에서 열어 저장하세요.';
@@ -844,6 +859,7 @@ restore();
 <ol><li>Chrome에서 이 페이지를 열고 오른쪽 위 <b>⋮</b>를 누르세요.</li>
 <li><b>설치 및 바로가기 만들기</b> 또는 <b>홈 화면에 추가</b>를 선택하세요.</li>
 <li>화면에 따라 <b>설치</b> 또는 <b>추가</b>를 누르세요.</li></ol></div>
+<button id="install-now" type="button" hidden>홈 화면에 추가</button>
 <p id="install-hint"></p>
 <button id="share-guide" type="button">링크 복사</button>
 <input id="guide-url" hidden readonly aria-label="공유 링크">
@@ -854,9 +870,7 @@ restore();
  var add=document.getElementById('add-home'),box=document.getElementById('install-help');
  var ios=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1);
  var android=/Android/i.test(navigator.userAgent);
- var mode=matchMedia('(display-mode: standalone)'),deferred=null;
- if(mode.matches||navigator.standalone===true)return;
- add.hidden=false;
+ var mode=matchMedia('(display-mode: standalone)');
  document.getElementById('android-steps').hidden=ios;
  document.getElementById('ios-steps').hidden=android&&!ios;
  document.getElementById('install-hint').textContent='메일에서 메뉴가 보이지 않으면 링크를 복사해 '+(ios?'Safari':android?'Chrome':'휴대폰 브라우저')+' 주소창에 붙여 넣으세요.';
@@ -881,14 +895,75 @@ restore();
   try{await navigator.clipboard.writeText(field.value);status.textContent='링크를 복사했습니다.'}
   catch(e){field.hidden=false;field.select();field.setSelectionRange(0,field.value.length);status.textContent='선택한 주소를 복사하세요.'}
  };
- window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e});
- window.addEventListener('appinstalled',function(){deferred=null;add.hidden=true;if(box.open)box.close()});
- add.addEventListener('click',async function(){
-  if(!deferred){openGuide();return}
-  var cue=deferred;deferred=null;
-  try{await cue.prompt();var choice=await cue.userChoice;if(choice.outcome==='accepted')add.hidden=true}
-  catch(e){openGuide()}
- });
+ var state=cesInstall,busy=false,pending=0;
+ var useApi=typeof navigator.install==='function'&&window.top===window.self;
+ var label=add.querySelector('span'),direct=document.getElementById('install-now');
+ function render(){
+  var available=!!state.cue||useApi;
+  add.hidden=state.installed||mode.matches||navigator.standalone===true;
+  label.textContent=pending?'설치 확인 중':available?'홈 화면에 추가':'설치 방법';
+  add.querySelector('svg').style.display=available&&!pending?'':'none';
+  add.setAttribute('aria-haspopup',available?'false':'dialog');
+  direct.hidden=!available||add.hidden;
+  if(add.hidden&&box.open)closeGuide();
+ }
+ function stoppedWaiting(){
+  clearTimeout(pending);
+  pending=0;
+ }
+ async function install(){
+  if(busy||add.hidden||document.documentElement.dataset.ended)return;
+  stoppedWaiting();
+  if(box.open)closeGuide();
+  var cue=state.cue;
+  state.cue=null;
+  busy=true;
+  try{
+   if(cue){
+    var result=await cue.prompt();
+    var choice=result||await cue.userChoice;
+    if(choice&&choice.outcome==='accepted')state.installed=true;
+   }else if(useApi){
+    await navigator.install();
+    state.installed=true;
+   }
+  }catch(error){
+   if(error.name!=='AbortError'){
+    if(!cue)useApi=false;
+    if(!state.cue&&!useApi&&!state.installed)openGuide();
+   }
+  }finally{busy=false;render()}
+ }
+ state.update=function(){
+  if(state.installed)stoppedWaiting();
+  if(pending&&state.cue){
+   stoppedWaiting();
+   if(navigator.userActivation&&navigator.userActivation.isActive&&document.visibilityState==='visible'){
+    install();
+    return;
+   }
+  }
+  render();
+ };
+ direct.onclick=install;
+ add.onclick=function(){
+  if(busy||pending)return;
+  if(state.cue||useApi){install();return}
+  if(android&&'onbeforeinstallprompt' in window&&navigator.userActivation){
+   pending=setTimeout(function(){
+    stoppedWaiting();
+    render();
+    if(!state.cue&&!add.hidden&&document.visibilityState==='visible')openGuide();
+   },1100);
+   render();
+   return;
+  }
+  openGuide();
+ };
+ window.addEventListener('pagehide',stoppedWaiting);
+ window.addEventListener('pageshow',render);
+ if(mode.addEventListener)mode.addEventListener('change',render);
+ render();
 })();
 
 }</script></body></html>

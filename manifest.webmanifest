@@ -2,6 +2,7 @@
   "name": "CES 2027 프리뷰와 참관 안내",
   "short_name": "CES 2027",
   "lang": "ko",
+  "id": "/ces2027/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
