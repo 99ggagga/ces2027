@@ -69,6 +69,7 @@
  }
 
  const editorial=new Map(cards.map(({key,card})=>[key,{
+  fields:card.dataset.g.split(' '),
   image:card.querySelector('img')?.getAttribute('src'),
   text:card.querySelector('h3+p')?.textContent
  }]));
@@ -97,10 +98,20 @@
  function credit(){
   return make('small','CES 공식 설명 기반 자동 요약','ces-ko');
  }
+ const fieldLabels=new Map([...document.querySelectorAll('#awards .flt button[data-f]')]
+  .filter(b=>!['added','best'].includes(b.dataset.f))
+  .map(b=>[b.dataset.f,b.firstChild.textContent.trim()]));
+ function topics(key,r){
+  const values=editorial.get(key)?.fields || (Array.isArray(r.topics)?r.topics:[]);
+  return [...fieldLabels.keys()].filter(name=>values.includes(name));
+ }
+ function fieldNames(key,r){
+  return topics(key,r).map(name=>fieldLabels.get(name)).join(', ');
+ }
  let previousCards='';
  function additionalAwards(){
   const fresh=groups.awards.filter(({key,r})=>r.added&&!editorial.has(key));
-  const signature=JSON.stringify(fresh.map(({key,r})=>[key,r.title,r.company,r.photo,r.ko,r.best]));
+  const signature=JSON.stringify(fresh.map(({key,r})=>[key,r.title,r.company,r.category,r.photo,r.ko,r.best,topics(key,r)]));
   if(previousCards===signature)return;
   previousCards=signature;
   const tab=document.querySelector('#awards [data-f="added"]');
@@ -111,7 +122,7 @@
   for(const {r,key} of fresh){
    const li=make('li');
    li.dataset.newAward=key;
-   li.dataset.g=r.best?'added best':'added';
+   li.dataset.g=[r.best?'added best':'added',...topics(key,r)].join(' ').trim();
    li.hidden=true;
    insertPicture(li,key,r,'ph ces-photo');
    const maker=make('p',r.company,'w');
@@ -121,6 +132,8 @@
    a.target='_blank';a.rel='noopener noreferrer';
    h.append(a);
    li.append(maker,h);
+   const label=fieldNames(key,r);
+   if(label)li.append(make('small',label,'award-fields'));
    const ko=korean(key,r);
    if(ko)li.append(make('p',ko),credit());
    else li.append(make('p',r.category),make('small','제품명에서 CES 공식 설명을 확인하세요.','ces-ko'));
@@ -128,8 +141,13 @@
   }
   grid.prepend(fragment);
   tab.hidden=!fresh.length;
-  tab.querySelector('small').textContent=fresh.length;
-  document.querySelector('#awards [data-f="best"] small').textContent=grid.querySelectorAll('[data-g~="best"]').length;
+  const counts=new Map();
+  for(const card of grid.children){
+   for(const name of new Set(card.dataset.g.split(' ')))counts.set(name,(counts.get(name)||0)+1);
+  }
+  for(const button of document.querySelectorAll('#awards .flt button')){
+   button.querySelector('small').textContent=counts.get(button.dataset.f)||0;
+  }
   grid.dispatchEvent(new Event('ces-products'));
  }
 
@@ -258,7 +276,7 @@
   const q=search.value.trim().toLowerCase(),idx=Number(filter.value);
   results=groups[tab].filter(({key,r,status})=>{
    if(idx && (tab==='sessions'?r.day!==idx+3:tab==='awards'?(idx===1?!r.added:!r.best):status!==idx))return false;
-   return !q||[titles.get(key),r.title,r.place,r.company,r.category,korean(key,r)].join(' ').toLowerCase().includes(q);
+   return !q||[titles.get(key),r.title,r.place,r.company,r.category,korean(key,r),fieldNames(key,r)].join(' ').toLowerCase().includes(q);
   });
   const times=kinds.map(k=>kst(current[k].checked));
   const stamp=times[0]===times[1]?times[0]:'일정 '+times[0]+' / 수상작 '+times[1];
@@ -286,6 +304,8 @@
    if(!session&&!r.missing)insertPicture(article,key,r,'ces-photo');
    article.append(title,make('p',session?r.place:r.company));
    if(!session&&!r.missing){
+    const label=fieldNames(key,r);
+    if(label)article.append(make('small',label,'award-fields'));
     const ko=korean(key,r);
     if(ko)article.append(make('p',ko,'ces-explanation'));
     if(ko&&!editorial.has(key))article.append(credit());
