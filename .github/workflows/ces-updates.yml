@@ -11,6 +11,7 @@ on:
     branches: [main]
     paths:
       - '.github/ces_update.py'
+      - '.github/ces_awards.py'
       - '.github/workflows/ces-updates.yml'
 
 concurrency:
@@ -22,9 +23,10 @@ permissions:
 jobs:
   update:
     if: github.repository == '99ggagga/ces2027' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
+    runs-on: ubuntu-24.04
+    timeout-minutes: 38
     env:
+      CES_SAMPLE: ${{ github.event_name == 'push' && 'yes' || 'no' }}
       REMOTE: https://github.com/99ggagga/ces2027.git
     steps:
       - name: Check publication window and read existing data
@@ -38,7 +40,7 @@ jobs:
           git init -q -b main
           git remote add origin "$REMOTE"
           git fetch --no-tags --depth=1 origin main
-          git checkout -q FETCH_HEAD -- .github/ces_update.py updates.json
+          git checkout -q FETCH_HEAD -- .github/ces_update.py .github/ces_awards.py updates.json
           git init -q -b ces-data "$RUNNER_TEMP/ces-data"
           git -C "$RUNNER_TEMP/ces-data" remote add origin "$REMOTE"
           ref=$(git ls-remote --heads origin refs/heads/ces-data)
@@ -53,6 +55,27 @@ jobs:
         if: steps.check.outputs.active == 'yes'
         continue-on-error: true
         run: python3 -B .github/ces_update.py
+      - name: Check for new award details
+        id: details
+        if: steps.check.outputs.active == 'yes'
+        continue-on-error: true
+        run: python3 -B .github/ces_awards.py --needed >> "$GITHUB_OUTPUT"
+      - name: Prepare official photos and local Korean translations
+        if: steps.details.outputs.needed == 'yes'
+        id: translate
+        continue-on-error: true
+        timeout-minutes: 24
+        env:
+          HF_HUB_DISABLE_TELEMETRY: "1"
+          HF_HUB_DISABLE_XET: "1"
+          HF_HUB_DOWNLOAD_TIMEOUT: "120"
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/ko"
+          source "$RUNNER_TEMP/ko/bin/activate"
+          python -m pip install -q --only-binary=:all: --index-url https://download.pytorch.org/whl/cpu torch==2.10.0
+          python -m pip install -q --only-binary=:all: transformers==4.57.6 sentencepiece==0.2.1
+          python -B .github/ces_awards.py
       - name: Publish the verified snapshot
         if: steps.check.outputs.active == 'yes'
         env:
@@ -63,6 +86,7 @@ jobs:
           cp updates.json "$RUNNER_TEMP/ces-data/updates.json"
           cd "$RUNNER_TEMP/ces-data"
           git add -- updates.json
+          if [[ -d award-images ]]; then git add -- award-images/*.webp; fi
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "CES listings $(date -u +%FT%RZ)"
             git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/ces-data
@@ -78,6 +102,11 @@ jobs:
           test -f updates.js
           cp "$RUNNER_TEMP/ces-data/updates.json" latest.json
           git add -- latest.json
+          if [[ -d "$RUNNER_TEMP/ces-data/award-images" ]]; then
+            mkdir -p award-images
+            cp "$RUNNER_TEMP"/ces-data/award-images/*.webp award-images/
+            git add -- award-images/*.webp
+          fi
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Refresh CES visitor guide data"
             git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/gh-pages
@@ -94,6 +123,10 @@ jobs:
             fi
           done
           test "$live" = yes
+          if [[ "${{ steps.details.outcome }}" == failure || "${{ steps.translate.outcome }}" == failure ]]; then
+            echo "::error::Photos or Korean translation need a retry. The official lists were published."
+            exit 1
+          fi
           if [[ "${{ steps.refresh.outcome }}" != success ]]; then
             echo "::error::A source failed validation. Its previous data was retained."
             exit 1
