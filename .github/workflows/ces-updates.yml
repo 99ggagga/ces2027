@@ -1,0 +1,72 @@
+name: CES official updates
+on:
+  schedule:
+    # 09:17 and 21:17 KST, plus every two hours on Jan 6-9 in Las Vegas (PST).
+    - cron: '17 0,12 29-31 12 *'
+    - cron: '17 0,12 1-16 1 *'
+    - cron: '17 8,10,14,16,18,20,22 6-9 1 *'
+    - cron: '17 2,4,6 7-10 1 *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/ces_update.py'
+      - '.github/workflows/ces-updates.yml'
+
+concurrency:
+  group: ces-official-updates
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  update:
+    if: github.repository == '99ggagga/ces2027' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      REMOTE: https://github.com/99ggagga/ces2027.git
+    steps:
+      - name: Check publication window and read existing data
+        id: check
+        run: |
+          set -euo pipefail
+          if [[ $(date -u +%s) -ge 1800144000 ]]; then
+            echo "Publication period ended"
+            exit 0
+          fi
+          git init -q -b main
+          git remote add origin "$REMOTE"
+          git fetch --no-tags --depth=1 origin main
+          git checkout -q FETCH_HEAD -- .github/ces_update.py updates.json
+          git init -q -b ces-data "$RUNNER_TEMP/ces-data"
+          git -C "$RUNNER_TEMP/ces-data" remote add origin "$REMOTE"
+          ref=$(git ls-remote --heads origin refs/heads/ces-data)
+          if [[ -n "$ref" ]]; then
+            git -C "$RUNNER_TEMP/ces-data" fetch --depth=1 origin ces-data
+            git -C "$RUNNER_TEMP/ces-data" checkout -q -B ces-data FETCH_HEAD
+            cp "$RUNNER_TEMP/ces-data/updates.json" updates.json
+          fi
+          echo "active=yes" >> "$GITHUB_OUTPUT"
+      - name: Validate official sessions and awards
+        id: refresh
+        if: steps.check.outputs.active == 'yes'
+        continue-on-error: true
+        run: python3 -B .github/ces_update.py
+      - name: Publish the verified snapshot
+        if: steps.check.outputs.active == 'yes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ $(date -u +%s) -ge 1800144000 ]]; then exit 0; fi
+          cp updates.json "$RUNNER_TEMP/ces-data/updates.json"
+          cd "$RUNNER_TEMP/ces-data"
+          git add -- updates.json
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "CES listings $(date -u +%FT%RZ)"
+            git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/ces-data
+          fi
+          if [[ "${{ steps.refresh.outcome }}" != success ]]; then
+            echo "::error::A source failed validation. Its previous data was retained."
+            exit 1
+          fi
