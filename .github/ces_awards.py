@@ -100,6 +100,15 @@ def detail(pair):
     except (OSError,ValueError) as exc:print('detail retry',key,type(exc).__name__)
     return ''
 
+def clean_summary(text):
+    # A maker's claim of uniqueness is not evidence of priority.
+    text=re.sub(r'(?:전\s*)?세계(?:에서|적으로|상)?\s*(?:최초|유일|최고|최대|최소)(?:로|의|한|인)?\s+','',text)
+    text=re.sub(r'다[. ]+다[.]?$','다.',text)
+    text=re.sub(r'(고성능|고효율|고출력)\s+([^ ]+를 사용하지 않는)\s+',r'\2 \1 ',text)
+    text=text.replace('저시각성 산업','시야가 제한된 산업 현장').replace('연기 가득한','연기가 가득한')
+    if re.search(r'세계\s*(?:최초|유일|최고|최대|최소)|세계에서 가장|드문 지구|철 나트리드',text):return ''
+    return SPACE.sub(' ',text).strip()
+
 def translate(pairs):
     from llama_cpp import Llama
     model=Llama(model_path=os.environ['CES_MODEL'],n_ctx=1536,n_threads=4,n_gpu_layers=0,verbose=False,seed=27)
@@ -125,7 +134,7 @@ def translate(pairs):
               r'\bcathodes?\b':'양극',r'\banodes?\b':'음극'}
     for item,source in pairs:
         if time.time()>=min(END_TIME,float(os.environ.get('CES_LIMIT',END_TIME))):break
-        target=explain(source)
+        target=clean_summary(explain(source))
         if (12<=len(target)<=280 and len(re.findall('[가-힣]',target))>=6 and
                 target.endswith(('다.','다')) and not re.search(r'https?://|[<>\u4e00-\u9fff]|(.)\1{7}|(.{6,})\2{2}',target)
                 and all(ko in target.replace(' ','') for en,ko in glossary.items() if re.search(en,source,re.I))
