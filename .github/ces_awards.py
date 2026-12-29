@@ -11,6 +11,9 @@ from ces_update import TARGET, HOST, AWARD, SPACE, fetch, require
 # OPUS-MT, Helsinki-NLP (CC BY 4.0), https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-ko
 MODEL = 'Helsinki-NLP/opus-mt-tc-big-en-ko'
 REV = '7f949d06b1b9d55f24916b7c6ba58850fce139d9'
+# The original export conflates the source and target vocabularies (OPUS-MT-train #81).
+# Load only the corrected tokenizer data from Helsinki-NLP PR 7.
+TOK_REV = '67b328077e6187b0078311212427d0b6c5d9683a'
 PHOTO = Path(os.environ['RUNNER_TEMP'])/'ces-data'/'award-images'
 END_TIME = 1800144000
 
@@ -107,8 +110,13 @@ def translate(pairs):
     import torch
     from transformers import MarianMTModel, MarianTokenizer
     torch.set_num_threads(min(4,os.cpu_count() or 2))
-    tok=MarianTokenizer.from_pretrained(MODEL,revision=REV)
+    tok=MarianTokenizer.from_pretrained(MODEL,revision=TOK_REV)
     model=MarianMTModel.from_pretrained(MODEL,revision=REV,use_safetensors=True).eval()
+    control=tok(['The battery stores energy and provides power to the robot.'],return_tensors='pt')
+    with torch.inference_mode():
+        check=tok.batch_decode(model.generate(**control,num_beams=3,max_new_tokens=60),skip_special_tokens=True)[0]
+    print('control',check)
+    require('로봇' in check and ('배터리' in check or '전지' in check),'translation control failed')
     pairs.sort(key=lambda p:len(p[1]))
     for pos in range(0,len(pairs),8):
         if time.time()>=END_TIME:break
@@ -118,8 +126,9 @@ def translate(pairs):
             output=model.generate(**inputs,num_beams=3,max_new_tokens=150,no_repeat_ngram_size=5)
         for (item,source),target in zip(batch,tok.batch_decode(output,skip_special_tokens=True)):
             target=SPACE.sub(' ',target).strip()
+            if os.environ.get('CES_SAMPLE')=='yes':print('translation check',target[:190])
             if (12<=len(target)<=380 and len(re.findall('[가-힣]',target))>=6 and
-                    not re.search(r'https?://|[<>]|(.)\1{7}|(.{6,})\2{2}',target)
+                    not re.search(r'https?://|[<>\u4e00-\u9fff]|(.)\1{7}|(.{6,})\2{2}',target)
                     and not set(re.findall(r'\d+(?:\.\d+)?',target))-set(re.findall(r'\d+(?:\.\d+)?',source))):
                 item['ko']=target
 
