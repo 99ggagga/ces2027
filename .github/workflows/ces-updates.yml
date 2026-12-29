@@ -18,6 +18,7 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: write
+  pages: write
 jobs:
   update:
     if: github.repository == '99ggagga/ces2027' && github.ref == 'refs/heads/main'
@@ -66,6 +67,33 @@ jobs:
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "CES listings $(date -u +%FT%RZ)"
             git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/ces-data
           fi
+
+          # Serve the verified feed from the same origin as the installed guide.
+          # GITHUB_TOKEN pushes alone do not start a Pages build.
+          git init -q -b gh-pages "$RUNNER_TEMP/pages"
+          cd "$RUNNER_TEMP/pages"
+          git remote add origin "$REMOTE"
+          git fetch --quiet --no-tags --depth=1 origin gh-pages
+          git checkout -q -B gh-pages FETCH_HEAD
+          test -f updates.js
+          cp "$RUNNER_TEMP/ces-data/updates.json" latest.json
+          git add -- latest.json
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Refresh CES visitor guide data"
+            git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:refs/heads/gh-pages
+          fi
+          if [[ $(date -u +%s) -ge 1800144000 ]]; then exit 0; fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --silent
+          live=no
+          for attempt in {1..16}; do
+            sleep 12
+            if curl --silent --fail --max-time 12 "https://99ggagga.github.io/ces2027/latest.json?build=$GITHUB_RUN_ID-$attempt" | cmp -s latest.json -; then
+              live=yes
+              echo "Verified the published data on GitHub Pages"
+              break
+            fi
+          done
+          test "$live" = yes
           if [[ "${{ steps.refresh.outcome }}" != success ]]; then
             echo "::error::A source failed validation. Its previous data was retained."
             exit 1
