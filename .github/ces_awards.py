@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import urljoin, urlsplit, parse_qs, quote, urlencode
 from urllib.request import Request, urlopen
 import json, os, re, sys, time
+from award_topics import classify
 from ces_update import TARGET, HOST, AWARD, SPACE, fetch, require
 
 PHOTO = Path(os.environ['RUNNER_TEMP'])/'ces-data'/'award-images'
@@ -93,10 +94,12 @@ def detail(pair):
         p.close()
         norm=lambda s: re.sub(r'[\W_]+','',s.casefold())
         require(norm(''.join(p.heading))==norm(item['title']),'title mismatch')
+        description=' '.join(p.text)
+        item['topics']=classify(item,description)
         if not (item.get('photo') and (PHOTO/item['photo']).is_file()) and p.image:
             try:item['photo']=photo(p.image)
             except (OSError,ValueError) as exc:print('photo retry',key,type(exc).__name__)
-        if not item.get('ko'):return pick_sentence(''.join(p.text))
+        if not item.get('ko'):return pick_sentence(description)
     except (OSError,ValueError) as exc:print('detail retry',key,type(exc).__name__)
     return ''
 
@@ -144,7 +147,7 @@ def translate(pairs):
 
 def pending(rows):
     return [(key,item) for key,item in rows.items() if item.get('added') and not item.get('missing')
-            and not (item.get('ko') and item.get('photo') and (PHOTO/item['photo']).is_file())]
+            and not ('topics' in item and item.get('ko') and item.get('photo') and (PHOTO/item['photo']).is_file())]
 
 def run():
     global PHOTO
@@ -174,7 +177,7 @@ def run():
             tmp.write_bytes(raw.encode('utf8'))
             tmp.replace(TARGET)
     if test:
-        for key,item in work:print('sample',key[:18],item.get('ko','no translation'))
+        for key,item in work:print('sample',key[:18],item.get('topics'),item.get('ko','no translation'))
         require(all(r.get('photo') and r.get('ko') for k,r in work),'award example failed')
     else:
         print('pending next run',len(pending(rows)))

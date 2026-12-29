@@ -1,5 +1,6 @@
 """Read public CES listings. Keep the last complete snapshot if a feed fails validation."""
 from concurrent.futures import ThreadPoolExecutor
+from award_topics import classify
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
@@ -156,6 +157,9 @@ def reconcile(prev,new,now,kind):
             if item.get('added'): row['added']=item['added']
             row.update(changed=now,previous=prior)
         elif old: row['added']=now
+        if kind=='awards' and row.get('added'):
+            # Even when photo processing is unavailable, retain title-based matches.
+            row['topics']=classify(row)
         result[key]=row
     for key in old.keys()-new.keys():
         item=old[key]
