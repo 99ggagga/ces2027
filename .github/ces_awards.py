@@ -8,12 +8,9 @@ from urllib.request import Request, urlopen
 import json, os, re, sys, time
 from ces_update import TARGET, HOST, AWARD, SPACE, fetch, require
 
-# OPUS-MT, Helsinki-NLP (CC BY 4.0), https://huggingface.co/Helsinki-NLP/opus-mt-tc-big-en-ko
-MODEL = 'Helsinki-NLP/opus-mt-tc-big-en-ko'
-REV = '7f949d06b1b9d55f24916b7c6ba58850fce139d9'
-# The original export conflates the source and target vocabularies (OPUS-MT-train #81).
-# Load only the corrected tokenizer data from Helsinki-NLP PR 7.
-TOK_REV = '67b328077e6187b0078311212427d0b6c5d9683a'
+# Meta M2M-100 (MIT), https://huggingface.co/facebook/m2m100_418M
+MODEL = 'facebook/m2m100_418M'
+REV = '55c2e61bbf05dfb8d7abccdc3fae6fc8512fd636'
 PHOTO = Path(os.environ['RUNNER_TEMP'])/'ces-data'/'award-images'
 END_TIME = 1800144000
 
@@ -108,13 +105,14 @@ def detail(pair):
 
 def translate(pairs):
     import torch
-    from transformers import MarianMTModel, MarianTokenizer
+    from transformers import M2M100ForConditionalGeneration, M2M100Tokenizer
     torch.set_num_threads(min(4,os.cpu_count() or 2))
-    tok=MarianTokenizer.from_pretrained(MODEL,revision=TOK_REV)
-    model=MarianMTModel.from_pretrained(MODEL,revision=REV,use_safetensors=True).eval()
+    tok=M2M100Tokenizer.from_pretrained(MODEL,revision=REV,src_lang='en',tgt_lang='ko')
+    model=M2M100ForConditionalGeneration.from_pretrained(MODEL,revision=REV,weights_only=True).eval()
+    target_id=tok.get_lang_id('ko')
     control=tok(['The battery stores energy and provides power to the robot.'],return_tensors='pt')
     with torch.inference_mode():
-        check=tok.batch_decode(model.generate(**control,num_beams=3,max_new_tokens=60),skip_special_tokens=True)[0]
+        check=tok.batch_decode(model.generate(**control,forced_bos_token_id=target_id,num_beams=3,max_new_tokens=60),skip_special_tokens=True)[0]
     print('control',check)
     require('로봇' in check and ('배터리' in check or '전지' in check),'translation control failed')
     pairs.sort(key=lambda p:len(p[1]))
@@ -123,10 +121,10 @@ def translate(pairs):
         batch=pairs[pos:pos+8]
         inputs=tok([s for item,s in batch],padding=True,return_tensors='pt')
         with torch.inference_mode():
-            output=model.generate(**inputs,num_beams=3,max_new_tokens=150,no_repeat_ngram_size=5)
+            output=model.generate(**inputs,forced_bos_token_id=target_id,num_beams=3,max_new_tokens=150,no_repeat_ngram_size=5)
         for (item,source),target in zip(batch,tok.batch_decode(output,skip_special_tokens=True)):
             target=SPACE.sub(' ',target).strip()
-            if os.environ.get('CES_SAMPLE')=='yes':print('translation check',target[:190])
+            if os.environ.get('CES_SAMPLE')=='yes' and not item.get('added'):print('translation check',target[:190])
             if (12<=len(target)<=380 and len(re.findall('[가-힣]',target))>=6 and
                     not re.search(r'https?://|[<>\u4e00-\u9fff]|(.)\1{7}|(.{6,})\2{2}',target)
                     and not set(re.findall(r'\d+(?:\.\d+)?',target))-set(re.findall(r'\d+(?:\.\d+)?',source))):
