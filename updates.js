@@ -72,7 +72,6 @@
   image:card.querySelector('img')?.getAttribute('src'),
   text:card.querySelector('h3+p')?.textContent
  }]));
- const sourceModel='https://huggingface.co/facebook/m2m100_418M';
  function photoURL(key,r){
   const name=r.photo;
   return editorial.get(key)?.image || (typeof name==='string'&&/^[\da-f]{32}\.webp$/.test(name)?'award-images/'+name:'');
@@ -96,12 +95,7 @@
   box.append(a);
  }
  function credit(){
-  const small=make('small','CES 공식 설명 자동번역  ','ces-ko');
-  const by=make('a','M2M-100');
-  by.href=sourceModel;by.target='_blank';by.rel='noopener noreferrer';
-  by.title='Meta, MIT';
-  small.append(by);
-  return small;
+  return make('small','CES 공식 설명 기반 자동 요약','ces-ko');
  }
  let previousCards='';
  function additionalAwards(){
