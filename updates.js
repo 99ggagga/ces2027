@@ -67,6 +67,78 @@
   if(old)old.textContent=value;
   else el.append(make('small',value,'ces-notice'));
  }
+
+ const editorial=new Map(cards.map(({key,card})=>[key,{
+  image:card.querySelector('img')?.getAttribute('src'),
+  text:card.querySelector('h3+p')?.textContent
+ }]));
+ const sourceModel='https://huggingface.co/facebook/m2m100_418M';
+ function photoURL(key,r){
+  const name=r.photo;
+  return editorial.get(key)?.image || (typeof name==='string'&&/^[\da-f]{32}\.webp$/.test(name)?'award-images/'+name:'');
+ }
+ function korean(key,r){
+  return editorial.get(key)?.text || (typeof r.ko==='string'&&r.ko.length<=380?r.ko:'');
+ }
+ function insertPicture(box,key,r,cls){
+  const src=photoURL(key,r);
+  if(!src)return;
+  const a=make('a',undefined,cls);
+  a.href=link('awards',key);
+  a.target='_blank';a.rel='noopener noreferrer';
+  const img=make('img');
+  img.alt=r.title;
+  img.loading='lazy';
+  img.decoding='async';
+  img.addEventListener('error',()=>a.remove(),{once:true});
+  img.src=src;
+  a.append(img);
+  box.append(a);
+ }
+ function credit(){
+  const small=make('small','CES 공식 설명 자동번역  ','ces-ko');
+  const by=make('a','M2M-100');
+  by.href=sourceModel;by.target='_blank';by.rel='noopener noreferrer';
+  by.title='Meta, MIT';
+  small.append(by);
+  return small;
+ }
+ let previousCards='';
+ function additionalAwards(){
+  const fresh=groups.awards.filter(({key,r})=>r.added&&!editorial.has(key));
+  const signature=JSON.stringify(fresh.map(({key,r})=>[key,r.title,r.company,r.photo,r.ko,r.best]));
+  if(previousCards===signature)return;
+  previousCards=signature;
+  const tab=document.querySelector('#awards [data-f="added"]');
+  if(!tab)return;
+  const grid=document.getElementById('award-cards');
+  for(const old of grid.querySelectorAll('li[data-new-award]'))old.remove();
+  const fragment=document.createDocumentFragment();
+  for(const {r,key} of fresh){
+   const li=make('li');
+   li.dataset.newAward=key;
+   li.dataset.g=r.best?'added best':'added';
+   li.hidden=true;
+   insertPicture(li,key,r,'ph ces-photo');
+   const maker=make('p',r.company,'w');
+   if(r.best)maker.append(make('span','최고혁신상'));
+   const h=make('h3'),a=make('a',r.title,'x');
+   a.href=link('awards',key);
+   a.target='_blank';a.rel='noopener noreferrer';
+   h.append(a);
+   li.append(maker,h);
+   const ko=korean(key,r);
+   if(ko)li.append(make('p',ko),credit());
+   else li.append(make('p',r.category),make('small','제품명에서 CES 공식 설명을 확인하세요.','ces-ko'));
+   fragment.append(li);
+  }
+  grid.prepend(fragment);
+  tab.hidden=!fresh.length;
+  tab.querySelector('small').textContent=fresh.length;
+  document.querySelector('#awards [data-f="best"] small').textContent=grid.querySelectorAll('[data-g~="best"]').length;
+  grid.dispatchEvent(new Event('ces-products'));
+ }
+
  let baseline,current;
  function reconcile(){
   if(!baseline || !current)return;
@@ -192,7 +264,7 @@
   const q=search.value.trim().toLowerCase(),idx=Number(filter.value);
   results=groups[tab].filter(({key,r,status})=>{
    if(idx && (tab==='sessions'?r.day!==idx+3:tab==='awards'?(idx===1?!r.added:!r.best):status!==idx))return false;
-   return !q||[titles.get(key),r.title,r.place,r.company,r.category].join(' ').toLowerCase().includes(q);
+   return !q||[titles.get(key),r.title,r.place,r.company,r.category,korean(key,r)].join(' ').toLowerCase().includes(q);
   });
   const times=kinds.map(k=>kst(current[k].checked));
   const stamp=times[0]===times[1]?times[0]:'일정 '+times[0]+' / 수상작 '+times[1];
@@ -217,7 +289,13 @@
    const title=make('a',r.title);
    title.href=r.missing?'https://www.ces.tech/'+(session?'schedule/':'ces-innovation-awards/'):link(kind,key);
    title.target='_blank';title.rel='noopener noreferrer';
+   if(!session&&!r.missing)insertPicture(article,key,r,'ces-photo');
    article.append(title,make('p',session?r.place:r.company));
+   if(!session&&!r.missing){
+    const ko=korean(key,r);
+    if(ko)article.append(make('p',ko,'ces-explanation'));
+    if(ko&&!editorial.has(key))article.append(credit());
+   }
    if(stamp){
     const prev=r.previous;
     if(r.missing)article.append(make('small','공식 목록에서 연속 두 번 확인되지 않았습니다.'));
@@ -260,6 +338,7 @@
   groups.changes.sort((a,b)=>b.stamp.localeCompare(a.stamp));
   groups.sessions.sort(({r:a},{r:b})=>a.day-b.day||a.start.localeCompare(b.start)||a.title.localeCompare(b.title));
   groups.awards.sort(({r:a},{r:b})=>(b.added||'').localeCompare(a.added||'')||b.best-a.best||a.title.localeCompare(b.title));
+  additionalAwards();
   if(!buttons.changes){
    opener('#preview>div>div:first-child','changes','CES 공식 업데이트');
    opener('#schedule .say','sessions','공식 일정 전체 보기');
